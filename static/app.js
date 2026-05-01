@@ -33,13 +33,19 @@ const eventConfidence = document.getElementById("event-confidence");
 const eventDownload = document.getElementById("event-download");
 const eventMatchCount = document.getElementById("event-match-count");
 const eventMatchGrid = document.getElementById("event-match-grid");
+const eventSelectAllButton = document.getElementById("event-select-all");
+const eventClearSelectionButton = document.getElementById("event-clear-selection");
+const eventDownloadSelectedButton = document.getElementById("event-download-selected");
 const eventGalleryGrid = document.getElementById("event-gallery-grid");
 const refreshEventGalleryButton = document.getElementById("refresh-event-gallery");
+const uploadPlaceholder = "/static/placeholder-upload.svg";
+const matchPlaceholder = "/static/placeholder-match.svg";
 
 let selectedFile = null;
 let currentEventId = null;
 let currentEventCode = null;
 let eventSelfieFile = null;
+let imageModal = null;
 
 const showStatus = (message, isError = false) => {
   statusText.textContent = message;
@@ -52,21 +58,102 @@ const showEventStatus = (message, isError = false) => {
 };
 
 const clearResults = () => {
-  resultUpload.removeAttribute("src");
-  resultMatch.removeAttribute("src");
+  resultUpload.src = uploadPlaceholder;
+  resultMatch.src = matchPlaceholder;
   confidenceText.textContent = "";
   downloadLink.removeAttribute("href");
   downloadLink.classList.add("hidden");
 };
 
 const clearEventResults = () => {
-  eventUploadedImage.removeAttribute("src");
-  eventMatchedImage.removeAttribute("src");
+  eventUploadedImage.src = uploadPlaceholder;
+  eventMatchedImage.src = matchPlaceholder;
   eventConfidence.textContent = "";
   eventDownload.removeAttribute("href");
   eventDownload.classList.add("hidden");
   eventMatchCount.textContent = "";
   eventMatchGrid.innerHTML = "";
+  eventDownloadSelectedButton.disabled = true;
+};
+
+const getSelectedMatchCheckboxes = () =>
+  Array.from(eventMatchGrid.querySelectorAll(".match-select-checkbox:checked"));
+
+const updateMatchSelectionStatus = () => {
+  const selected = getSelectedMatchCheckboxes().length;
+  eventDownloadSelectedButton.disabled = selected === 0;
+  if (selected > 0) {
+    eventMatchCount.textContent = `${selected} selected`;
+  }
+};
+
+const ensureImageModal = () => {
+  if (imageModal) {
+    return imageModal;
+  }
+
+  const overlay = document.createElement("div");
+  overlay.style.position = "fixed";
+  overlay.style.inset = "0";
+  overlay.style.background = "rgba(2, 6, 23, 0.9)";
+  overlay.style.display = "none";
+  overlay.style.alignItems = "center";
+  overlay.style.justifyContent = "center";
+  overlay.style.zIndex = "9999";
+  overlay.style.padding = "24px";
+
+  const container = document.createElement("div");
+  container.style.maxWidth = "92vw";
+  container.style.maxHeight = "92vh";
+  container.style.display = "flex";
+  container.style.flexDirection = "column";
+  container.style.gap = "10px";
+  container.style.alignItems = "flex-end";
+
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.textContent = "Close";
+  closeButton.className = "button secondary";
+
+  const image = document.createElement("img");
+  image.alt = "Preview";
+  image.style.maxWidth = "92vw";
+  image.style.maxHeight = "84vh";
+  image.style.borderRadius = "12px";
+  image.style.boxShadow = "0 20px 40px rgba(0,0,0,0.45)";
+
+  const close = () => {
+    overlay.style.display = "none";
+    image.removeAttribute("src");
+  };
+
+  closeButton.addEventListener("click", close);
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) {
+      close();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && overlay.style.display !== "none") {
+      close();
+    }
+  });
+
+  container.appendChild(closeButton);
+  container.appendChild(image);
+  overlay.appendChild(container);
+  document.body.appendChild(overlay);
+  imageModal = { overlay, image };
+  return imageModal;
+};
+
+const openImageModal = (url) => {
+  if (!url) {
+    return;
+  }
+  const modal = ensureImageModal();
+  modal.image.src = url;
+  modal.overlay.style.display = "flex";
 };
 
 const renderMatchedPhotos = (matches) => {
@@ -84,10 +171,22 @@ const renderMatchedPhotos = (matches) => {
     const img = document.createElement("img");
     img.src = match.match_image_url;
     img.alt = match.filename;
+    img.style.cursor = "pointer";
+    img.addEventListener("click", () => openImageModal(match.match_image_url));
 
     const score = document.createElement("p");
     score.className = "status";
     score.textContent = `Confidence: ${match.confidence}`;
+
+    const selectLabel = document.createElement("label");
+    selectLabel.className = "status";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "match-select-checkbox";
+    checkbox.dataset.url = match.match_image_url;
+    checkbox.addEventListener("change", updateMatchSelectionStatus);
+    selectLabel.appendChild(checkbox);
+    selectLabel.append(` Select ${match.filename}`);
 
     const download = document.createElement("a");
     download.href = match.match_image_url;
@@ -97,9 +196,11 @@ const renderMatchedPhotos = (matches) => {
 
     card.appendChild(img);
     card.appendChild(score);
+    card.appendChild(selectLabel);
     card.appendChild(download);
     eventMatchGrid.appendChild(card);
   });
+  updateMatchSelectionStatus();
 };
 
 const renderGallery = (images) => {
@@ -115,6 +216,8 @@ const renderGallery = (images) => {
     const img = document.createElement("img");
     img.src = image.url;
     img.alt = image.filename;
+    img.style.cursor = "pointer";
+    img.addEventListener("click", () => openImageModal(image.url));
 
     const download = document.createElement("a");
     download.href = image.url;
@@ -154,6 +257,8 @@ const renderEventGallery = (images) => {
     const img = document.createElement("img");
     img.src = image.url;
     img.alt = image.filename;
+    img.style.cursor = "pointer";
+    img.addEventListener("click", () => openImageModal(image.url));
 
     const download = document.createElement("a");
     download.href = image.url;
@@ -317,6 +422,8 @@ eventSearchButton.addEventListener("click", async () => {
 
     eventUploadedImage.src = data.uploaded_image_url;
     eventMatchedImage.src = data.match_image_url;
+    eventMatchedImage.style.cursor = "pointer";
+    eventMatchedImage.onclick = () => openImageModal(data.match_image_url);
     eventConfidence.textContent = `Confidence: ${data.confidence}`;
     eventDownload.href = data.match_image_url;
     eventDownload.classList.remove("hidden");
@@ -457,6 +564,33 @@ uploadEventPhotoButton.addEventListener("click", async () => {
 });
 
 refreshEventGalleryButton.addEventListener("click", loadEventGallery);
+eventSelectAllButton.addEventListener("click", () => {
+  eventMatchGrid.querySelectorAll(".match-select-checkbox").forEach((checkbox) => {
+    checkbox.checked = true;
+  });
+  updateMatchSelectionStatus();
+});
+eventClearSelectionButton.addEventListener("click", () => {
+  eventMatchGrid.querySelectorAll(".match-select-checkbox").forEach((checkbox) => {
+    checkbox.checked = false;
+  });
+  updateMatchSelectionStatus();
+});
+eventDownloadSelectedButton.addEventListener("click", () => {
+  const selected = getSelectedMatchCheckboxes();
+  selected.forEach((checkbox) => {
+    const url = checkbox.dataset.url;
+    if (!url) {
+      return;
+    }
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "";
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+  });
+});
 
 eventDropZone.addEventListener("dragover", (event) => {
   event.preventDefault();

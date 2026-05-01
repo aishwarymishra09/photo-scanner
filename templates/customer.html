@@ -74,13 +74,13 @@
           <div class="result-card">
             <h3>Uploaded Selfie</h3>
             <div class="image-frame">
-              <img id="event-uploaded" alt="Uploaded selfie" />
+              <img id="event-uploaded" src="/static/placeholder-upload.svg" alt="Uploaded selfie" />
             </div>
           </div>
           <div class="result-card">
             <h3>Best Match</h3>
             <div class="image-frame">
-              <img id="event-match" alt="Matched face" />
+              <img id="event-match" src="/static/placeholder-match.svg" alt="Matched face" />
             </div>
             <div class="result-actions">
               <p id="event-confidence" class="confidence"></p>
@@ -94,6 +94,13 @@
           <div class="gallery-header">
             <h3>Matched Photos</h3>
             <span id="event-match-count" class="status"></span>
+          </div>
+          <div class="history-actions">
+            <button id="event-select-all" class="button secondary" type="button">Select All</button>
+            <button id="event-clear-selection" class="button secondary" type="button">Clear</button>
+            <button id="event-download-selected" class="button primary" type="button" disabled>
+              Download Selected
+            </button>
           </div>
           <div id="event-match-grid" class="gallery-grid"></div>
         </div>

@@ -4,6 +4,11 @@ const eventCodeInput = document.getElementById("event-code");
 const createEventButton = document.getElementById("create-event");
 const loadEventButton = document.getElementById("load-event");
 const eventCreatedText = document.getElementById("event-created");
+const eventSharePanel = document.getElementById("event-share-panel");
+const eventLinkText = document.getElementById("event-link-text");
+const eventCodeText = document.getElementById("event-code-text");
+const copyEventLinkButton = document.getElementById("copy-event-link");
+const copyEventCodeButton = document.getElementById("copy-event-code");
 const eventStatusText = document.getElementById("event-status");
 const eventPhotoInput = document.getElementById("event-photo");
 const uploadEventPhotoButton = document.getElementById("upload-event-photo");
@@ -19,6 +24,15 @@ let currentEventCode = null;
 let currentEventPage = 1;
 const eventGalleryPageSize = 60;
 let indexPollHandle = null;
+let currentShareLink = "";
+let imageModal = null;
+
+const renderShareLink = (eventId, code) => {
+  currentShareLink = `${window.location.origin}/event/${eventId}`;
+  eventLinkText.textContent = `Event link: ${currentShareLink}`;
+  eventCodeText.textContent = `Code: ${code}`;
+  eventSharePanel.classList.remove("hidden");
+};
 
 const setDisabled = (disabled) => {
   createEventButton.disabled = disabled;
@@ -40,6 +54,8 @@ const renderEventGallery = (images) => {
     const img = document.createElement("img");
     img.src = image.url;
     img.alt = image.filename;
+    img.style.cursor = "pointer";
+    img.addEventListener("click", () => openImageModal(image.url));
 
     const download = document.createElement("a");
     download.href = image.url;
@@ -51,6 +67,75 @@ const renderEventGallery = (images) => {
     card.appendChild(download);
     eventGalleryGrid.appendChild(card);
   });
+};
+
+const ensureImageModal = () => {
+  if (imageModal) {
+    return imageModal;
+  }
+
+  const overlay = document.createElement("div");
+  overlay.style.position = "fixed";
+  overlay.style.inset = "0";
+  overlay.style.background = "rgba(2, 6, 23, 0.9)";
+  overlay.style.display = "none";
+  overlay.style.alignItems = "center";
+  overlay.style.justifyContent = "center";
+  overlay.style.zIndex = "9999";
+  overlay.style.padding = "24px";
+
+  const container = document.createElement("div");
+  container.style.maxWidth = "92vw";
+  container.style.maxHeight = "92vh";
+  container.style.display = "flex";
+  container.style.flexDirection = "column";
+  container.style.gap = "10px";
+  container.style.alignItems = "flex-end";
+
+  const closeButton = document.createElement("button");
+  closeButton.type = "button";
+  closeButton.textContent = "Close";
+  closeButton.className = "button secondary";
+
+  const image = document.createElement("img");
+  image.alt = "Preview";
+  image.style.maxWidth = "92vw";
+  image.style.maxHeight = "84vh";
+  image.style.borderRadius = "12px";
+  image.style.boxShadow = "0 20px 40px rgba(0,0,0,0.45)";
+
+  const close = () => {
+    overlay.style.display = "none";
+    image.removeAttribute("src");
+  };
+
+  closeButton.addEventListener("click", close);
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) {
+      close();
+    }
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && overlay.style.display !== "none") {
+      close();
+    }
+  });
+
+  container.appendChild(closeButton);
+  container.appendChild(image);
+  overlay.appendChild(container);
+  document.body.appendChild(overlay);
+  imageModal = { overlay, image };
+  return imageModal;
+};
+
+const openImageModal = (url) => {
+  if (!url) {
+    return;
+  }
+  const modal = ensureImageModal();
+  modal.image.src = url;
+  modal.overlay.style.display = "flex";
 };
 
 const updateGalleryPager = (data) => {
@@ -174,7 +259,7 @@ createEventButton.addEventListener("click", async () => {
     currentEventPage = 1;
     eventIdInput.value = currentEventId;
     eventCodeInput.value = currentEventCode;
-    eventCreatedText.textContent = `Link: ${data.link} | Code: ${data.code}`;
+    renderShareLink(currentEventId, currentEventCode);
     eventStatusText.textContent = "Event loaded.";
     loadEventGallery();
     startIndexPolling();
@@ -207,6 +292,7 @@ loadEventButton.addEventListener("click", async () => {
     currentEventId = eventId;
     currentEventCode = code;
     currentEventPage = 1;
+    renderShareLink(currentEventId, currentEventCode);
     eventStatusText.textContent = "Event loaded.";
     loadEventGallery();
     startIndexPolling();
@@ -275,3 +361,48 @@ eventGalleryPrevButton.addEventListener("click", () => {
 eventGalleryNextButton.addEventListener("click", () => {
   loadEventGallery(currentEventPage + 1);
 });
+
+copyEventLinkButton.addEventListener("click", async () => {
+  if (!currentShareLink) {
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(currentShareLink);
+    eventStatusText.textContent = "Customer link copied.";
+  } catch (error) {
+    eventStatusText.textContent = "Could not copy automatically. Please copy manually.";
+  }
+});
+
+copyEventCodeButton.addEventListener("click", async () => {
+  if (!currentEventCode) {
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(currentEventCode);
+    eventStatusText.textContent = "Event code copied.";
+  } catch (error) {
+    eventStatusText.textContent = "Could not copy automatically. Please copy manually.";
+  }
+});
+
+const initFromQueryParams = () => {
+  const params = new URLSearchParams(window.location.search);
+  const eventId = (params.get("event_id") || "").trim();
+  const code = (params.get("code") || "").trim();
+  if (!eventId || !code) {
+    return;
+  }
+
+  currentEventId = eventId;
+  currentEventCode = code;
+  currentEventPage = 1;
+  eventIdInput.value = eventId;
+  eventCodeInput.value = code;
+  renderShareLink(currentEventId, currentEventCode);
+  eventStatusText.textContent = "Event loaded from history.";
+  loadEventGallery(1);
+  startIndexPolling();
+};
+
+initFromQueryParams();

@@ -87,6 +87,32 @@
               <button id="create-event" class="button primary" type="button">
                 Create Event
               </button>
+              <div id="event-share-panel" class="copy-actions hidden">
+                <div class="copy-row">
+                  <span id="event-link-text" class="status"></span>
+                  <button
+                    id="copy-event-link"
+                    class="button secondary copy-button icon-copy-button"
+                    type="button"
+                    title="Copy event link"
+                    aria-label="Copy event link"
+                  >
+                    ⧉
+                  </button>
+                </div>
+                <div class="copy-row">
+                  <span id="event-code-text" class="status"></span>
+                  <button
+                    id="copy-event-code"
+                    class="button secondary copy-button icon-copy-button"
+                    type="button"
+                    title="Copy event code"
+                    aria-label="Copy event code"
+                  >
+                    ⧉
+                  </button>
+                </div>
+              </div>
               <p id="event-created" class="status"></p>
             </div>
             <div class="event-block">
@@ -141,7 +167,7 @@
                   <div class="history-actions">
                     <span class="history-muted">ID: {{ event.id }}</span>
                     <span class="history-muted">Code: {{ event.code }}</span>
-                    <a class="button secondary" href="/event/{{ event.id }}">Open</a>
+                    <a class="button secondary" href="/photographer?event_id={{ event.id }}&code={{ event.code }}">Open</a>
                   </div>
                 </div>
               {% endfor %}

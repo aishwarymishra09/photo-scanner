@@ -209,6 +209,35 @@ body {
   gap: 10px;
 }
 
+.copy-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.copy-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.copy-button {
+  min-width: 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-copy-button {
+  font-size: 1rem;
+  line-height: 1;
+}
+
 .event-upload {
   display: flex;
   flex-wrap: wrap;
@@ -218,6 +247,18 @@ body {
 
 .event-upload input[type="file"] {
   color: #cbd5f5;
+}
+
+.portal-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.portal-icon {
+  font-size: 1.15rem;
+  line-height: 1;
 }
 
 .gallery {
