@@ -1,0 +1,9 @@
+Flask
+insightface
+faiss-cpu
+onnxruntime
+opencv-python-headless
+face_recognition; python_version < "3.13"
+Pillow
+numpy
+setuptools<81
